@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Go Chat App</title>
+
+    <style>
+      body {
+        font-family: sans-serif;
+      }
+      #chat-window {
+        border: 1px solid #ccc;
+        height: 300px;
+        overflow-y: scroll;
+        padding: 10px;
+      }
+      .message {
+        margin-bottom: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Go Chat App</h1>
+    <div id="chat-window"></div>
+    <input type="text" id="message-input" placeholder="Type your message..." />
+    <button id="send-button">Send</button>
+
+    <script>
+      // The WebSocket endpoint. We will use a public room for now.
+      const roomID = "public";
+      const url = `ws://localhost:8080/ws/${roomID}`;
+
+      const chatWindow = document.getElementById("chat-window");
+      const messageInput = document.getElementById("message-input");
+      const sendButton = document.getElementById("send-button");
+
+      let socket;
+
+      function connect() {
+        socket = new WebSocket(url);
+
+        socket.onopen = function (e) {
+          console.log("[open] Connection established");
+          chatWindow.innerHTML += '<div style="color: green;">Connected!</div>';
+        };
+
+        socket.onmessage = function (event) {
+          console.log(`[message] Data received: ${event.data}`);
+          const messageDiv = document.createElement("div");
+          messageDiv.className = "message";
+          messageDiv.textContent = event.data;
+          chatWindow.appendChild(messageDiv);
+          chatWindow.scrollTop = chatWindow.scrollHeight; // Auto-scroll to the bottom
+        };
+
+        socket.onclose = function (event) {
+          if (event.wasClean) {
+            console.log(`[close] Connection closed cleanly, code=${event.code} reason=${event.reason}`);
+          } else {
+            console.log("[close] Connection died");
+          }
+          chatWindow.innerHTML += '<div style="color: red;">Disconnected.</div>';
+        };
+
+        socket.onerror = function (error) {
+          console.error(`[error] ${error.message}`);
+        };
+      }
+
+      sendButton.onclick = function () {
+        const message = messageInput.value;
+        if (message && socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(message);
+          messageInput.value = "";
+        }
+      };
+
+      // Connect when the page loads
+      connect();
+    </script>
+  </body>
+</html>
